@@ -3,7 +3,7 @@ It is a test framework for Minecraft, which can run in both Client and Server. R
 
 There are a lot of test framework for Java application such as JUnit. The target of these unit test framework is narrow for Minecraft. Unit test can test the work of a function, but it can't test how the feature works in real Minecraft world.
 
-In this article, I use forge MDK to run Minecraft. Vanilla doesn't support Game Test in consumer side(see [[#Vanilla]]). As for Fabric, it has a bit different system comparing to Forge.
+In this article, I use forge MDK to run Minecraft. Vanilla doesn't support Game Test in consumer side(see [Vanilla](#vanilla)). As for Fabric, it has a bit different system comparing to Forge.
 
 # Environment
 I used this environment to run Game Test.
@@ -57,6 +57,8 @@ gameTestServer {
     property 'forge.logging.console.level', 'debug'
 
     property 'forge.enabledGameTestNamespaces', 'YOUR_MOD_ID'
+
+    forceExit false
 
     mods {
         "YOUR_MOD_ID" {
@@ -146,6 +148,8 @@ The result will be in log like this.
 All 2 required tests passed :)
 ====================================================
 ```
+
+If CI fails with daemon log, but the test seems to pass, add `forceExit false` in your `build.gradle` as above example shows.
 
 ### Conclusion
 
