@@ -106,7 +106,7 @@ The structure file must be placed in `gamestructure` in save data directory (the
 The `snbt` file seems to use JSON format, so human-readable and writable, but this file can be generated from `test` command after you placed blocks in real Minecraft world. The default name of structure is `<class name>.<method name>` in lowercase. For the above example(class name=`RegisterViaAnnotation`, method name=`placeDirt`), structure file name is `registerviaannotation.placedirt.snbt`.
 
 This is an example of structure file whose size is (2, 2, 2).
-```json
+```jsonc
 {
     DataVersion: 3120,
     size: [2, 2, 2],
