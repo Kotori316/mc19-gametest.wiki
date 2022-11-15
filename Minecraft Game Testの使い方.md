@@ -34,17 +34,17 @@ Forgeのパッチを見る限り，`SharedConstants.IS_RUNNING_IN_IDE`が`true`�
 
 ### Forge環境のセットアップ
 
-1. Get MDK from [Official Forge page](https://files.minecraftforge.net/net/minecraftforge/forge/).
-2. Unzip the downloaded MDK and place it to your space.
+1. [公式の配布サイト](https://files.minecraftforge.net/net/minecraftforge/forge/)から最新のMDKを入手してください.
+2. 解凍して好きな場所に置いてください
 
-### Add run config of (headless) Game Test
+### ヘッドレスのGame Testの設定を追加する
 
-If you got MDK recently, you can skip this step.
+最近MDKを入手していればこのステップの内容はすでに入っているため，飛ばせます。
 
-This step is not necessary if you only run test in Client, as Forge enables test command in development Client.
+また，Clientでのみテストを実行する場合も不要です。Forgeの環境では開発用のClientでテストコマンドが使用できます。
 
-In `build.gradle`, some run configs are defined in `minecraft.runs`.
-Add these lines to enable Game Test Server.
+`build.gradle`の中の，`minecraft.runs`に実行設定が書かれています。
+以下の行を追加してGame Test Serverの構成を追加します。
 ```groovy
 // This code is from official MDK, licensed under the LGPL 2.1. 
 // This run config launches GameTestServer and runs all registered gametests, then exits.
@@ -67,16 +67,21 @@ gameTestServer {
     }
 }
 ```
-You can change the `workingDirectory` if you want to separate the world and `source` in mods section to place codes in test instead of main source sets.
+`workingDirectory`を変更すると通常の実行環境とフォルダを分けられます。modsの中の`source`を`sourceSets.test`にするとtestフォルダの中のソースコードを読み込んで実行できます。
 
-Then you can execute `./gradlew runGameTestServer`. It succeeds because there are 0 tests.
+そうしたら`./gradlew runGameTestServer`を実行しましょう. 1つもテストがないのでテストは成功します。
 
-### Add Game Test
+### Game Testを追加する
 
-#### Code
-In this article, I assume to use MDK from Forge, and settings(mod id, package, etc.) are unchanged. Please change these to match your environment.
+必要なもの
 
-Here is an example to register Game Test via annotation from Forge
+- [コード](#コード)
+- [`snbt`ファイル](#Structure)
+
+#### コード
+ここではForgeのMDKをそのまま使用することを想定します。mod idやパッケージはMDKのデフォルトの値を使用しています。例を参考にする際は環境ごとに読み替えてください
+
+ForgeのアノテーションでGame Testを登録する例です。
 ```java
 package com.example.examplemod.gametest;
 
@@ -87,25 +92,29 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 
-@GameTestHolder(ExampleMod.MODID)
+@GameTestHolder(value = ExampleMod.MODID)
 public final class RegisterViaAnnotation {
     @GameTest
     public void placeDirt(GameTestHelper helper) {
-        helper.setBlock(BlockPos.ZERO, Blocks.DIRT);
-        helper.succeedIf(() -> helper.getBlockState(BlockPos.ZERO).is(Blocks.DIRT));
+        var pos = BlockPos.ZERO.above();
+        helper.setBlock(pos, Blocks.DIRT);
+        helper.succeedIf(() -> helper.getBlockState(pos).is(Blocks.DIRT));
     }
 }
 ```
-This test just places a Dirt to origin position(this is a relative position prepared for each test) and check if Dirt exists in the position.
+このテストでは基準の位置(テストごとに1つ用意される，ストラクチャーブロックの位置です)の1つ上に土ブロックを置き，土ブロックがその位置に存在するか確かめます。
 
 #### Structure
 
-In above example, I placed the block manually, but it will be painful if you want to run more complicated test. Game Test generates structure for each test from structure file(`*.snbt`).
-The structure file must be placed in `gamestructure` in save data directory (the same level as `mods` or `config`).
+上の例ではブロックを手動で設置しました。ブロックを大量に置く複雑なテストでは，ブロックを手動で置いているとミスも起きやすく何より面倒です。そのためMinecraftではテストの構造を`snbt`ファイルから読み込むようになっています。`snbt`ファイルは(たとえ手動でブロックを置くとしても)必須です。
+`snbt`ファイルはセーブデータが保存されているフォルダの`gamestructure`に置かれる必要があります。`mods`や`config`と同じ階層です。
 
-The `snbt` file seems to use JSON format, so human-readable and writable, but this file can be generated from `test` command after you placed blocks in real Minecraft world. The default name of structure is `<class name>.<method name>` in lowercase. For the above example(class name=`RegisterViaAnnotation`, method name=`placeDirt`), structure file name is `registerviaannotation.placedirt.snbt`.
+**`snbt`ファイルの生成方法についてはtestコマンドの詳細をみてください。**
+https://qiita.com/Kotori316/items/bf4e417feb5e964a46f3
 
-This is an example of structure file whose size is (2, 2, 2).
+ストラクチャーブロックから生成される`nbt`ブロックとは違い，`snbt`ファイルはJsoncに似た人の読み書きできる形式です。Minecraftの中で実際にブロックを置き，ストラクチャーブロックやtestコマンドを使って出力します。必要となる`snbt`ファイルの名前は`<class name>.<method name>.snbt`です。上の例では(class name=`RegisterViaAnnotation`, method name=`placeDirt`)ファイル名が`registerviaannotation.placedirt.snbt`となります。
+
+サイズが(2, 2, 2)の`snbt`ファイルの例です。
 ```jsonc
 {
     DataVersion: 3120,
@@ -130,40 +139,42 @@ This is an example of structure file whose size is (2, 2, 2).
 
 ### Run
 
-After you prepared code and structure, you can run Game Test both in Client and Server.
+コードと`snbt`ファイルを用意するとGame TestをClientとServerで実行できます。
 
-#### Run in Client
+#### Clientで実行する
 
-1. Execute `./gradlew runClient` in your console or use IDE command to run Minecraft
-2. Create world and enter
-3. Execute `/test runall` in Minecraft to run all tests.
+1. `./gradlew runClient`を実行するかIDEからMinecraftを起動してください
+2. 適当にワールドを作成して入ってください。デフォルトの設定のスーパーフラットが見やすいです。
+3. チャット欄から`/test runall`を実行するとテストされます。結果はチャットやビーコンで知らせてくれます。
 
-#### Run in Server
+#### Serverで実行する
 
-Just execute `./gradlew runGameTest`.
+`./gradlew runGameTest`を実行してください。すべてのテストが自動で行われます。
 
-The result will be in log like this.
+結果はログにこのように表示されます。
 ```
 ========= 2 GAME TESTS COMPLETE ======================
 All 2 required tests passed :)
 ====================================================
 ```
 
-If CI fails with daemon log, but the test seems to pass, add `forceExit false` in your `build.gradle` as above example shows.
+`gradlew`がデーモンのログを残して失敗するがテストは成功しているように見える場合は，`forceExit false`を上の例と同じように追加すると改善されます。
 
-### Conclusion
+### まとめ
 
-All you need is
-- Setting in `build.gradle` if you want to run game test in headless mode
-- Test code in Java.
-    - The class should be annotated with `@GameTestHolder(ExampleMod.MODID)`
-    - The methods must be annotated with `@GameTest`
-- Structure
-    - Located in `run/gameteststructures`
-        - `run` is the working directory of `runClient` or `runGameTestServer`
-    - See reference of `/test` to get how to create `snbt` files.
+必要なもの
+- `build.gradle`中の設定
+  -  CIで動かすなどヘッドレスでテストしたい場合
+- Javaのテストコード
+    - クラスには`@GameTestHolder(ExampleMod.MODID)`のアノテーション
+    - メソッドには`@GameTest`のアノテーション
+    - アノテーションの詳細は後に記載
+- `snbt`ファイル
+    - `run/gameteststructures`に設置
+        - `run`は`runClient`や`runGameTestServer`の作業フォルダ
+    - `test`コマンドの詳細を見ると`snbt`ファイルの作成法がわかります
 
-# References
+# 参考
 - https://www.youtube.com/watch?v=vXaWOJTCYNg
     - In this video, the concept of Game Test is shown.
 - https://github.com/MinecraftForge/MinecraftForge 
