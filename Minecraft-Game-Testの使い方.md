@@ -180,7 +180,7 @@ All 2 required tests passed :)
 - `snbt`ファイル
     - `run/gameteststructures`に設置
         - `run`は`runClient`や`runGameTestServer`の作業フォルダ
-    - `test`コマンドの詳細を見ると`snbt`ファイルの作成法がわかります
+    - `snbt`ファイルの作成法は[testコマンドの詳細](https://qiita.com/Kotori316/items/bf4e417feb5e964a46f3)に記載
 
 フォルダ構造
 ```
@@ -212,11 +212,12 @@ All 2 required tests passed :)
   - Class
   - Method
   - 上のイベントの呼び出しで代替できる
+    - Forgeはイベントかアノテーションを推奨している
 
 上の2つの方法で対象となるクラスやメソッドを追加します。そのうえで個々のメソッドにつけられた以下のアノテーションでテストが追加されます。
 
 - `@GameTest`でメソッドを追加
-- `@GameTestGenerator`での動的な追加
+- `@GameTestGenerator`で動的な追加
 
 ### `@GameTest`での追加
 
@@ -224,6 +225,7 @@ All 2 required tests passed :)
 
 - staticでもinstanceメソッドでもOK
   - instanceメソッドの場合，インスタンスがテスト実行前に作られる
+     - フィールドにデータを書き込んでも別のテストからは見えないので注意
   - その場合リフレクションで引数なしのコンストラクタが呼び出される
 - 可視性はpublic
   - 最終的にリフレクションで呼ばれる
@@ -233,6 +235,8 @@ All 2 required tests passed :)
 - 返り値の型は`void`でOK
   - 返り値は破棄されるので実際はなんでもいい
 - 成功時には`GameTestHelper#succeed`を呼ぶ
+  - これがテスト終了の合図になる
+  - 呼ばないと`timeoutTicks`内に終了しなかったとしてFailedになる
 
 `@GameTest`のアノテーションにはテストの実行に関する様々なパラメータを指定できます。
 
