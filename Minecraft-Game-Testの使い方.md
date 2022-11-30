@@ -369,27 +369,56 @@ public class RegisterViaAnnotation {
 <tr> <td>method definition</td> <td>structure name</td> </tr>
 <tr>
   <td>
+  
   ```java
-  @GameTestHolder("M1")
+  @GameTestHolder("m1")
   class C1 { 
     @GameTest() 
-    public void t1(GameTestHelper helper) {}
+    public void testNoArguments(GameTestHelper helper) {}
   }
   ```
   </td>
-  <td>m1:c1.t1</td>
+  <td>m1:c1.testnoarguments</td>
 </tr>
 <tr>
   <td>
+  
   ```java
-  @GameTestHolder("M1")
+  @GameTestHolder("m1")
   class C1 { 
     @GameTest(template="custom") 
-    public void t2(GameTestHelper helper) {}
+    public void testCustomTemplate(GameTestHelper helper) {}
   }
   ```
   </td>
   <td>m1:c1.custom</td>
+</tr>
+<tr>
+  <td>
+  
+  ```java
+  @GameTestHolder("m1")
+  class C1 { 
+    @GameTest(template="custom", templateNamespace="mod2") 
+    public void testCustomNamespace(GameTestHelper helper) {}
+  }
+  ```
+  </td>
+  <td>mod2:c1.custom</td>
+</tr>
+<tr>
+  <td>
+  
+  ```java
+  @GameTestHolder("m1")
+  @PrefixGameTestTemplate(value = false)
+  class C1 { 
+    @GameTest(template="custom") 
+    public void testNoPrefixAndCustomName(GameTestHelper helper) {}
+  }
+  ```
+  </td>
+  <td>m1:custom</td>
 </tr>
 </table>
 
