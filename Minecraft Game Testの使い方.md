@@ -71,6 +71,11 @@ gameTestServer {
 
 そうしたら`./gradlew runGameTestServer`を実行しましょう. 1つもテストがないのでテストは成功します。
 
+:::note warn
+Clientの実行設定の中にも`property 'forge.enabledGameTestNamespaces', 'YOUR_MOD_ID'`の記述は必要です。
+もし`/test runall`を実行しても何もテストが行われない場合や，`/test run <test name>`で補完が出こてない場合はこの設定が追加されているか確認して下さい。
+:::
+
 ### Game Testを追加する
 
 必要なもの
@@ -104,13 +109,16 @@ public final class RegisterViaAnnotation {
 ```
 このテストでは基準の位置(テストごとに1つ用意される，ストラクチャーブロックの位置です)の1つ上に土ブロックを置き，土ブロックがその位置に存在するか確かめます。
 
+:::note warn
+コードだけではStructureが見つかりませんと言われて実行できません
+:::
+
 #### Structure
 
 上の例ではブロックを手動で設置しました。ブロックを大量に置く複雑なテストでは，ブロックを手動で置いているとミスも起きやすく何より面倒です。そのためMinecraftではテストの構造を`snbt`ファイルから読み込むようになっています。`snbt`ファイルは(たとえ手動でブロックを置くとしても)必須です。
 `snbt`ファイルはセーブデータが保存されているフォルダの`gamestructure`に置かれる必要があります。`mods`や`config`と同じ階層です。
 
-**`snbt`ファイルの生成方法についてはtestコマンドの詳細をみてください。**
-https://qiita.com/Kotori316/items/bf4e417feb5e964a46f3
+**`snbt`ファイルの生成方法については[testコマンドの詳細](https://qiita.com/Kotori316/items/bf4e417feb5e964a46f3)をみてください。**
 
 ストラクチャーブロックから生成される`nbt`ブロックとは違い，`snbt`ファイルはJsoncに似た人の読み書きできる形式です。Minecraftの中で実際にブロックを置き，ストラクチャーブロックやtestコマンドを使って出力します。必要となる`snbt`ファイルの名前は`<class name>.<method name>.snbt`です。上の例では(class name=`RegisterViaAnnotation`, method name=`placeDirt`)ファイル名が`registerviaannotation.placedirt.snbt`となります。
 
@@ -173,6 +181,168 @@ All 2 required tests passed :)
     - `run/gameteststructures`に設置
         - `run`は`runClient`や`runGameTestServer`の作業フォルダ
     - `test`コマンドの詳細を見ると`snbt`ファイルの作成法がわかります
+
+フォルダ構造
+```
+.
+├── build.gradle
+├── run (runClientやrunGameTestServerのworking directory)
+│   └── gameteststructures
+│       └── registerviaannotation.placedirt.snbt
+└── src (ソースコード Java以下は任意です)
+    └── main
+        └── java
+            └── com
+                └── example
+                    └── examplemod
+                        └── gametest
+                            └── RegisterViaAnnotation.java
+```
+
+# テストの書き方
+
+## テストの追加方法
+
+- `@GameTestHolder`のアノテーション
+  - Class
+- `RegisterGameTestsEvent`のイベント
+  - Class
+  - Method
+- `GameTestRegistry#register`(deprecated)の呼び出し
+  - Class
+  - Method
+  - 上のイベントの呼び出しで代替できる
+
+上の2つの方法で対象となるクラスやメソッドを追加します。そのうえで個々のメソッドにつけられた以下のアノテーションでテストが追加されます。
+
+- `@GameTest`でメソッドを追加
+- `@GameTestGenerator`での動的な追加
+
+### `@GameTest`での追加
+
+`@GameTest`はメソッドにつけるアノテーションです。
+
+- staticでもinstanceメソッドでもOK
+  - instanceメソッドの場合，インスタンスがテスト実行前に作られる
+  - その場合リフレクションで引数なしのコンストラクタが呼び出される
+- 可視性はpublic
+  - 最終的にリフレクションで呼ばれる
+  - publicでない場合は`IllegalAccessException`で落ちる
+- 引数は`GameTestHelper`を1つ
+  - リフレクションなので過不足ある場合は実行時に落ちる
+- 返り値の型は`void`でOK
+  - 返り値は破棄されるので実際はなんでもいい
+- 成功時には`GameTestHelper#succeed`を呼ぶ
+
+`@GameTest`のアノテーションにはテストの実行に関する様々なパラメータを指定できます。
+
+### `@GameTestGenerator`での追加
+
+`@GameTestGenerator`はメソッドにつけるアノテーションです。
+
+- staticでもinstanceメソッドでもOK
+  - instanceメソッドの場合，インスタンスがテスト実行前に作られる
+  - その場合リフレクションで引数なしのコンストラクタが呼び出される
+- 可視性はpublic
+- 引数はなし
+- 返り値の型は`Collection<TestFunction>`
+  - `List`などの`Collection`の子クラスならOK
+
+`TestFunction`ではテストのパラメータを指定し，実行する内容を`Consumer<GameTestHelper>`として渡します。
+
+### 例
+
+```java
+@GameTestHolder(value = ExampleMod.MODID)
+public class RegisterViaAnnotation {
+    @GameTest
+    public void instance_test1(GameTestHelper helper) {
+        helper.succeed();
+    }
+
+    @GameTest
+    public static void static_test2(GameTestHelper helper) {
+        helper.succeed();
+    }
+
+    @GameTestGenerator
+    public Collection<TestFunction> generator2(){
+        return List.of(new TestFunction(
+            "defaultBatch", /* batch name */
+            "generated_test", /* test name */
+            "%s:test.structure".formatted(ExampleMod.MODID), /* structure name */
+            100, /* max ticks */
+            0L, /* setup ticks */
+            true, /* required */
+            g -> {
+                g.assertBlock(new BlockPos(0, 1, 0), Blocks.AIR::equals, "");
+                g.succeed();
+            }
+        ));
+    }
+}
+```
+
+## `@GameTestHolder`のパラメータ
+
+* value: String
+  * 対象となるnamespaceを指定する
+  * `build.gradle`中の`property 'forge.enabledGameTestNamespaces'`の値と一致させる
+    * それか`forge.enabledGameTestNamespaces`の値を空にする
+    * 全modがテストの対象になる
+  * 省略すると`minecraft`が使われる
+
+## `@GameTest`のパラメータ
+
+* attempts: int
+  * default: `1`
+  * 試行回数
+    * この試行回数の中で`requiredSuccesses`の回数以上成功していればテストはPassed
+    * ただし最初の試行で成功しないとCIが失敗する(Exit Codeが1になる)
+  * この試行回数を取得する方法は用意されていない
+* batch: String
+  * default: `"defaultBatch"`
+  * テストの属するバッチの名前
+* required: boolean
+  * default: `true`
+  * `false`だとテストの失敗がskipまたはignoreとして記録されます
+    * テストに失敗してもCIなどが通るようになります
+* requiredSuccesses: int
+  * default: `1`
+  * `attempts`で試行回数をしているしている場合の必要な成功回数
+* rotationSteps: int
+  * default: `0`
+    * 0-3の値をとる
+    * それ以外では実行時に落ちる
+  * テストの構造体の回転を表すパラメータ
+  * 引数と角度の関係は[testコマンドの説明](https://qiita.com/Kotori316/items/bf4e417feb5e964a46f3#run-test-name-rotation-steps)を参照
+* setupTicks: long
+  * default: `0L`
+  * 構造体が設置されてからテストが実行されるまでの間隔
+* template: String
+  * default: `""`
+  * テストの構造体の名前
+  * `ResourceLocation`のpathに相当する
+  * 実際には"\<ClassName\>.\<template\>"の名前が使われる
+    * "RegisterDynamicTest"クラス中で"empty"のテンプレートを使う場合，`registerdynamictest.empty.snbt`の構造体ファイルが使われる
+* templateNamespace: String
+  * default: `""`
+  * テストのnamespaceを指定する
+  * `@GameTestHolder`のnamespaceを上書きする場合に使う
+  * `forge.enabledGameTestNamespaces`に入っていないnamespaceを指定するとテストが読み込まれなくなる
+* timeoutTicks: int
+  * default: `100`
+  * テストの実行時間
+    * この時間までに終了しないとFailedになる
+
+## `TestFunction`のパラメータ
+
+## バッチ
+
+### 前処理と後処理
+
+## `GameTestHelper`の機能
+
 
 # 参考
 - https://www.youtube.com/watch?v=vXaWOJTCYNg

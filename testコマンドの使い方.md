@@ -116,7 +116,7 @@ Minecraft Launcherから起動できるMinecraftでは実行できません。`/
 プレイヤーの視線上にあるブロックの，ストラクチャーブロックからの相対位置を取得します。
 ![2022-11-13_19.45.31.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/2966051/00d11e78-a6c1-dc9f-aa4d-345fa11eff24.png)
 tでチャット欄を開き，緑色の座標をクリックするとJavaでの座標の定義をコピーできます。引数のvarはここでの変数名になります。
-`/test pos basePos`と実行すると以下のコードがコピーできます。
+`/test pos basePos`と実行すると以下のコードがチャット欄に表示されます。クリックすることでコピーできます。
 ```java
 final BlockPos basePos = new BlockPos(2, 3, 2);
 ```
@@ -138,6 +138,9 @@ rotation stepsはどの角度回転させるかのパラメータです。
 | 2 | CLOCKWISE_180 |
 | 3 | COUNTERCLOCKWISE_90 |
 | Other | Throw error |
+
+`<test name>`の部分は補完が出てきます。正常にテストが読み込まれていないと補完は出てこず，テストの実行もできません。
+その場合はテストの読み込みができているか確認してください。
 
 ## `runall [rotation steps] [test per row]`
 
