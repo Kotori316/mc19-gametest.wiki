@@ -234,7 +234,7 @@ All 2 required tests passed :)
   - 返り値は破棄されるので実際はなんでもいい
 - 成功時には`GameTestHelper#succeed`を呼ぶ
 
-`@GameTest`のアノテーションにはテストの実行に関する様々なパラメータを指定できます。
+`@GameTest`のアノテーションにはテストの実行に関する様々なパラメータを指定できます。詳細は[ここ](#gametestのパラメータ)を見てください。
 
 ### `@GameTestGenerator`での追加
 
@@ -248,7 +248,7 @@ All 2 required tests passed :)
 - 返り値の型は`Collection<TestFunction>`
   - `List`などの`Collection`の子クラスならOK
 
-`TestFunction`ではテストのパラメータを指定し，実行する内容を`Consumer<GameTestHelper>`として渡します。
+`TestFunction`ではテストのパラメータを指定し，実行する内容を`Consumer<GameTestHelper>`として渡します。渡すパラメータの詳細は[ここ](#testfunctionのパラメータ)を見てください。
 
 ### 例
 
@@ -322,9 +322,7 @@ public class RegisterViaAnnotation {
 * template: String
   * default: `""`
   * テストの構造体の名前
-  * `ResourceLocation`のpathに相当する
-  * 実際には"\<ClassName\>.\<template\>"の名前が使われる
-    * "RegisterDynamicTest"クラス中で"empty"のテンプレートを使う場合，`registerdynamictest.empty.snbt`の構造体ファイルが使われる
+  * 詳細は[ここ](#gametestでの構造体の名前)
 * templateNamespace: String
   * default: `""`
   * テストのnamespaceを指定する
@@ -336,6 +334,66 @@ public class RegisterViaAnnotation {
     * この時間までに終了しないとFailedになる
 
 ## `TestFunction`のパラメータ
+
+## 構造体の名前について
+
+構造体の名前は`@GameTest`の`template`などや`TestFunction`の`structureName`で指定できます。
+
+### `@GameTest`での構造体の名前
+
+構造体の名前を決定するのにかかわる要素は以下のものです。
+
+- `@GameTest`の`template`
+- `@GameTestHolder`の値
+  - または`@GameTest`の`templateNamespace`
+- `@PrefixGameTestTemplate`の値
+
+構造体の名前はResourceLocationの形式です(`namespace:path`)。
+
+1. namespaceは`@GameTestHolder`で指定した名前が入ります。`@GameTest`の`templateNamespace`がある場合はこちらが優先されます。どちらもない場合は"minecraft"となります。
+2. pathは"\<ClassName\>.\<template\>"の名前が入ります。
+   - `@GameTest`で`template`を指定しないか""とした場合は代わりにメソッド名を小文字にしたものが\<template\>になります。
+   - `@PrefixGameTestTemplate`のアノテーションで`false`を指定した場合はpathが"\<template\>"のみとなります。
+     - このアノテーションはクラスかメソッドにつけられます。クラスにつけた場合はそのクラスのメソッドすべてが対象になります。
+     - アノテーションをつけなかった場合は`true`とみなされ"\<ClassName\>"が付加されます。
+     - クラス名に関係ないファイル名が使えるため他クラスとの構造体ファイルの共有が可能になります。
+3. 上のnamespaceとpathから`namespace:path`として決定されます
+
+#### 例
+
+<table>
+<tr> <td>method definition</td> <td>structure name</td> </tr>
+<tr>
+  <td>
+  ```java
+  @GameTestHolder("M1")
+  class C1 { 
+    @GameTest() 
+    public void t1(GameTestHelper helper) {}
+  }
+  ```
+  </td>
+  <td>m1:c1.t1</td>
+</tr>
+<tr>
+  <td>
+  ```java
+  @GameTestHolder("M1")
+  class C1 { 
+    @GameTest(template="custom") 
+    public void t2(GameTestHelper helper) {}
+  }
+  ```
+  </td>
+  <td>m1:c1.custom</td>
+</tr>
+</table>
+
+### `TestFunction`での構造体の名前
+
+`structureName`として渡した名前がそのまま使われます。
+
+### 使用される構造体の決定
 
 ## バッチ
 
